@@ -1,4 +1,6 @@
-﻿namespace SearchEngine;
+﻿using SearchEngine.Models;
+
+namespace SearchEngine;
 
 /// <summary>
 /// Безопасные методы поиска, возвращающие результат выполнения.
@@ -17,19 +19,26 @@ public partial class Search<T> where T : struct
 
     foreach (string item in searchItems)
     {
-      Dictionary<T, int> itemDistances = ExtractBestDistances(ExecuteSingleItemSearch(item, executionOptions));
+      SearchResultList<T> itemResult = ExecuteSingleItemSearch(item, executionOptions);
 
       if (commonDistances is null)
       {
-        commonDistances = itemDistances;
+        commonDistances = ExtractBestDistances(itemResult);
         continue;
       }
 
-      foreach (T index in commonDistances.Keys.ToArray())
-        if (itemDistances.TryGetValue(index, out int itemDistance))
-          commonDistances[index] += itemDistance;
-        else
-          commonDistances.Remove(index);
+      // Пересечение без материализации полного словаря очередного слова:
+      // корзины идут по возрастанию дистанции, поэтому первое попадание id —
+      // лучшая дистанция слова; хранятся только выжившие после пересечения id.
+      Dictionary<T, int> next = new();
+      foreach (KeyValuePair<int, IndexList<T>> bucket in itemResult.Items)
+      {
+        int itemDistance = bucket.Key;
+        foreach (T index in bucket.Value.Items)
+          if (commonDistances.TryGetValue(index, out int currentDistance) && !next.ContainsKey(index))
+            next[index] = currentDistance + itemDistance;
+      }
+      commonDistances = next;
 
       if (commonDistances.Count == 0)
         break;
