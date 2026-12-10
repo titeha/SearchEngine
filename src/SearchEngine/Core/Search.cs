@@ -1,4 +1,5 @@
-﻿using System.Xml.Linq;
+﻿using System.Collections.Concurrent;
+using System.Xml.Linq;
 
 using SearchEngine.Models;
 
@@ -296,24 +297,63 @@ public partial class Search<T> where T : struct
       searchResult = ExactSearch(searchValue, searchLocation);
     else
     {
-      var result = _searchIndex!
+      // Ручной параллельный скан с локальными корзинами дистанций вместо PLINQ:
+      // PLINQ даёт большие фиксированные накладные расходы и аллокации на запрос,
+      // которые не окупаются при дешёвом расчёте расстояния (замеры S8).
+      IList<string> keys = _searchIndex!.Keys;
+      IList<IndexList<T>> values = _searchIndex!.Values;
+      Dictionary<int, IndexList<T>> buckets = new();
 #if !DEBUG
-        .AsParallel()
-        .WithDegreeOfParallelism(Environment.ProcessorCount)
-#endif
-        .Where(s => s.Key.Length >= sLength)
-        .Select(d => (Distance: CalculateResult(searchValue, d.Key, origin, distance), Indexes: d.Value))
-        .Where(r => r.Distance <= distance)
-#if !DEBUG
-        .AsSequential()
-#endif
-        .GroupBy(i => i.Distance)
-        .Select(g => (Distance: g.Key, Indexes: g
-          .Select(x => x.Indexes)
-          .Aggregate((a, r) => r.UnionIndexes(a))));
+      object sync = new();
 
-      foreach (var (Distance, Indexes) in result)
-        searchResult.Items.Add(Distance, Indexes);
+      Parallel.ForEach(
+        Partitioner.Create(0, keys.Count),
+        new ParallelOptions { MaxDegreeOfParallelism = Environment.ProcessorCount },
+        range =>
+        {
+          Dictionary<int, IndexList<T>> localBuckets = new();
+          for (int i = range.Item1; i < range.Item2; i++)
+          {
+            string key = keys[i];
+            if (key.Length < sLength)
+              continue;
+
+            int currentDistance = CalculateResult(searchValue, key, origin, distance);
+            if (currentDistance > distance)
+              continue;
+
+            localBuckets[currentDistance] = localBuckets.TryGetValue(currentDistance, out IndexList<T>? accumulated)
+              ? values[i].UnionIndexes(accumulated)
+              : values[i];
+          }
+
+          lock (sync)
+          {
+            foreach (KeyValuePair<int, IndexList<T>> bucket in localBuckets)
+              buckets[bucket.Key] = buckets.TryGetValue(bucket.Key, out IndexList<T>? accumulated)
+                ? bucket.Value.UnionIndexes(accumulated)
+                : bucket.Value;
+          }
+        });
+#else
+      for (int i = 0; i < keys.Count; i++)
+      {
+        string key = keys[i];
+        if (key.Length < sLength)
+          continue;
+
+        int currentDistance = CalculateResult(searchValue, key, origin, distance);
+        if (currentDistance > distance)
+          continue;
+
+        buckets[currentDistance] = buckets.TryGetValue(currentDistance, out IndexList<T>? accumulated)
+          ? values[i].UnionIndexes(accumulated)
+          : values[i];
+      }
+#endif
+
+      foreach (KeyValuePair<int, IndexList<T>> bucket in buckets)
+        searchResult.Items.Add(bucket.Key, bucket.Value);
     }
 
     return searchResult;
