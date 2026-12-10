@@ -108,34 +108,16 @@ public class IndexListTests
   }
 
   [Fact]
-  public void IndexList_lookup_value_using_Contains_method_with_present_value_Return_true()
+  public void Union_empty_list_with_other_Returns_copy_without_mutating_source()
   {
-    IndexList<int> testIndexList = new();
-    IndexList<int> lookUpIndexList = new();
+    IndexList<int> emptyList = new();
+    IndexList<int> otherList = new();
+    otherList.TryAddValue(3);
+    otherList.TryAddValue(1);
 
-    testIndexList.TryAddValue(1);
-    testIndexList.TryAddValue(2);
-    testIndexList.TryAddValue(10);
-    lookUpIndexList.TryAddValue(2);
+    IndexList<int> result = emptyList.UnionIndexes(otherList);
 
-    var result = testIndexList.Contains(lookUpIndexList);
-
-    Assert.True(result);
-  }
-
-  [Fact]
-  public void IndexList_lookup_value_using_Contains_method_without_present_value_Return_false()
-  {
-    IndexList<int> testIndexList = new();
-    IndexList<int> lookUpIndexList = new();
-
-    testIndexList.TryAddValue(1);
-    testIndexList.TryAddValue(2);
-    testIndexList.TryAddValue(10);
-    lookUpIndexList.TryAddValue(7);
-
-    var result = testIndexList.Contains(lookUpIndexList);
-
-    Assert.False(result);
+    Assert.Equal("1,3", result.ToString());
+    Assert.Equal(0, emptyList.Count);
   }
 }

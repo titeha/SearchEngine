@@ -427,9 +427,9 @@ public partial class Search<T> where T : struct
         continue;
 
       if (distance == 0)
-        exactIndexes = exactIndexes is null ? [.. indexes] : UnionSortedLists(exactIndexes, indexes);
+        exactIndexes = exactIndexes is null ? [.. indexes] : SortedListMerge.Union(exactIndexes, indexes);
       else
-        nearIndexes = nearIndexes is null ? [.. indexes] : UnionSortedLists(nearIndexes, indexes);
+        nearIndexes = nearIndexes is null ? [.. indexes] : SortedListMerge.Union(nearIndexes, indexes);
     }
 
     if (exactIndexes is { Count: > 0 })

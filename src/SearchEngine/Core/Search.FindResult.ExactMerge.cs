@@ -66,8 +66,8 @@ public partial class Search<T> where T : struct
       }
 
       union = union is null
-        ? UnionSortedLists(singleMatch!, indexes)
-        : UnionSortedLists(union, indexes);
+        ? SortedListMerge.Union(singleMatch!, indexes)
+        : SortedListMerge.Union(union, indexes);
 
       singleMatch = null;
     }

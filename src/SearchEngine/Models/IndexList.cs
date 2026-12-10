@@ -72,11 +72,16 @@ public class IndexList<T> where T : struct
   /// <param name="newIndex">Индекс, который нужно добавить.</param>
   public void TryAddValue(T newIndex)
   {
-    if (!(IsReadOnly || _indexes.Contains(newIndex)))
-    {
-      _indexes.Add(newIndex);
-      _indexes.Sort();
-    }
+    if (IsReadOnly)
+      return;
+
+    // Список отсортирован: двоичный поиск вместо линейного Contains
+    // и вставка в найденную позицию вместо полной пересортировки.
+    int position = _indexes.BinarySearch(newIndex);
+    if (position >= 0)
+      return;
+
+    _indexes.Insert(~position, newIndex);
   }
 
   /// <summary>
@@ -87,12 +92,10 @@ public class IndexList<T> where T : struct
   public IndexList<T> UnionIndexes(IndexList<T> otherIndexes)
   {
     if (_indexes.Count > 0)
-      return new(_indexes.Intersect(otherIndexes._indexes));
-    else
-    {
-      _indexes.AddRange(otherIndexes._indexes);
-      return new(_indexes);
-    }
+      return new IndexList<T>(SortedListMerge.Intersect(_indexes, otherIndexes._indexes), sort: false);
+
+    // Копия без мутации текущего списка.
+    return new IndexList<T>(otherIndexes._indexes);
   }
 
   /// <summary>
@@ -146,8 +149,6 @@ public class IndexList<T> where T : struct
 
     return new IndexList<T>(indexes, sort: false);
   }
-
-  internal bool Contains(IndexList<T> lookUpSet) => _indexes.Intersect(lookUpSet._indexes)?.Count() > 0;
 
   internal IndexList<T> Clone() => new IndexList<T>([.. _indexes], sort: false);
   #endregion
