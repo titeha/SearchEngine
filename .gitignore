@@ -368,3 +368,6 @@ FodyWeavers.xsd
 src/SearchEngine.Service/data/
 data/search-index-snapshot.json
 data/debug-search-index-snapshot.json
+
+# Serena local settings and cache
+.serena/
