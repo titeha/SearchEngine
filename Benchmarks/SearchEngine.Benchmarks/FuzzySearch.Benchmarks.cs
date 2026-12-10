@@ -24,9 +24,6 @@ public class FuzzySearchBenchmarks
   [GlobalSetup]
   public void GlobalSetup()
   {
-    ValidateSearch(_exactRequest);
-    ValidateSearch(_fuzzyRequest);
-
     void ValidateSearch(SearchRequest request)
     {
       var result = _search.FindResult(Query, request);
@@ -65,6 +62,9 @@ public class FuzzySearchBenchmarks
       throw new InvalidOperationException(
           $"Не удалось подготовить индекс: {prepareResult.Error!.Code} - {prepareResult.Error.Message}");
     }
+
+    ValidateSearch(_exactRequest);
+    ValidateSearch(_fuzzyRequest);
   }
 
   [Benchmark(Baseline = true)]
