@@ -10,7 +10,7 @@
 
     <Authors>Artemy Sobolev</Authors>
     <Copyright>Artemy Sobolev</Copyright>
-    <Version>2.0.1</Version>
+    <Version>2.0.2</Version>
 
     <PackageId>Ti-Soft.SearchEngine</PackageId>
     <Title>Ti-Soft.SearchEngine</Title>
@@ -20,9 +20,11 @@
     <PackageLicenseFile>LICENSE</PackageLicenseFile>
     <PackageRequireLicenseAcceptance>false</PackageRequireLicenseAcceptance>
     <PackageReleaseNotes>
-      Версия 2.0.1 исправляет распознавание русских фамилий в латинской записи для фонетического поиска.
-      Добавлена поддержка вариантов Papandopulo и Papondopulo для поиска фамилии Папандопуло.
-      Публичный API не изменён.
+      Версия 2.0.2 — patch-релиз: исправление бага и ускорение поиска.
+      Исправлена потеря выдачи нечёткого поиска при нескольких ключах с общим префиксом
+      в одной корзине дистанции: корзина объединяет документы всех совпавших ключей без дубликатов.
+      Ускорены расчёт расстояния Левенштейна (8–14x), нечёткий поиск (до ~8x) и многословное
+      слияние результатов; снижены аллокации на запрос. Публичный API не изменён.
     </PackageReleaseNotes>
 
     <PackageProjectUrl>https://github.com/titeha/SearchEngine</PackageProjectUrl>

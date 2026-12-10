@@ -6,7 +6,7 @@
 
 ## Текущий статус
 
-Сервис готов к использованию (версия 1.0.0).
+Сервис готов к использованию (версия 1.0.2).
 
 Реализовано:
 
@@ -261,13 +261,13 @@ healthy
 Загрузить образ:
 
 ```powershell
-docker pull ghcr.io/titeha/searchengine-service:1.0.1
+docker pull ghcr.io/titeha/searchengine-service:1.0.2
 ```
 
 Запустить контейнер:
 
 ```powershell
-docker run --rm -p 8080:8080 ghcr.io/titeha/searchengine-service:1.0.1
+docker run --rm -p 8080:8080 ghcr.io/titeha/searchengine-service:1.0.2
 ```
 
 После запуска сервис будет доступен по адресу:
@@ -311,7 +311,7 @@ ghcr.io/titeha/searchengine-service:latest
 Для воспроизводимого запуска лучше использовать версионный тег:
 
 ```text
-ghcr.io/titeha/searchengine-service:1.0.1
+ghcr.io/titeha/searchengine-service:1.0.2
 ```
 
 ## Проверка через `.http`-файл
@@ -357,13 +357,13 @@ GET {{host}}/v1/info
 ```json
 {
   "service": "TiSoft.SearchEngine.Service",
-  "serviceVersion": "1.0.1.0",
+  "serviceVersion": "1.0.2.0",
   "status": "ok",
-  "searchEngineVersion": "2.0.1.0"
+  "searchEngineVersion": "2.0.2.0"
 }
 ```
 
-Версии могут отображаться в формате сборки, например `1.0.1.0` для сервиса и `2.0.1.0` для библиотеки.
+Версии могут отображаться в формате сборки, например `1.0.2.0` для сервиса и `2.0.2.0` для библиотеки.
 
 ## Описание API (OpenAPI)
 
@@ -405,7 +405,7 @@ GET {{host}}/v1/config
 docker run --rm -p 8080:8080 `
   -e SearchEngineService__MaxDocumentCount=1 `
   -e SearchEngineService__MaxDocumentTextLength=5 `
-  ghcr.io/titeha/searchengine-service:1.0.1
+  ghcr.io/titeha/searchengine-service:1.0.2
 ```
 
 то endpoint вернёт:
@@ -686,7 +686,7 @@ tools/run-service-sqlite-demo-container.ps1
 По умолчанию используется образ:
 
 ```text
-ghcr.io/titeha/searchengine-service:1.0.1
+ghcr.io/titeha/searchengine-service:1.0.2
 ```
 
 И порт:
@@ -705,7 +705,7 @@ ghcr.io/titeha/searchengine-service:1.0.1
 
 ```powershell
 .\tools\run-service-sqlite-demo-container.ps1 `
-  -Image "ghcr.io/titeha/searchengine-service:1.0.1" `
+  -Image "ghcr.io/titeha/searchengine-service:1.0.2" `
   -Port 8080
 ```
 
@@ -1254,7 +1254,7 @@ GET {{host}}/v1/search/options
 docker run --rm -p 8080:8080 `
   -e SearchEngineService__MaxDocumentCount=50000 `
   -e SearchEngineService__MaxDocumentTextLength=20000 `
-  ghcr.io/titeha/searchengine-service:1.0.1
+  ghcr.io/titeha/searchengine-service:1.0.2
 ```
 
 Для вложенных настроек используется двойное подчёркивание `__`.
@@ -1311,7 +1311,7 @@ docker run --rm -p 8080:8080 `
   -e SearchEngineService__Snapshot__IsEnabled=true `
   -e SearchEngineService__Snapshot__AutoRestoreOnStart=true `
   -e SearchEngineService__Snapshot__FilePath=data/search-index-snapshot.json `
-  ghcr.io/titeha/searchengine-service:1.0.1
+  ghcr.io/titeha/searchengine-service:1.0.2
 ```
 
 Для вложенных настроек используется двойное подчёркивание `__`.
@@ -1398,7 +1398,7 @@ SearchEngineService:Snapshot:IsEnabled
 ```powershell
 docker run --rm -p 8080:8080 `
   -e SearchEngineService__Authentication__ApiKey="ваш-секретный-ключ" `
-  ghcr.io/titeha/searchengine-service:1.0.1
+  ghcr.io/titeha/searchengine-service:1.0.2
 ```
 
 Пример защищённого запроса:
@@ -2183,6 +2183,8 @@ builder.Services.AddSearchDataSourceReader<FileSearchDataSourceReader>();
 Сделано к версии 1.0.0: расширяемая валидация и общее чтение SQL-источников с таймаутами и лимитами; публичный API пользовательских reader-ов; provider-ы Firebird, SQL Server, MySQL/MariaDB и Oracle; несколько именованных индексов без локов; защита от перегрузки и аутентификация по API-ключу; OpenAPI-описание.
 
 Сделано в версии 1.0.1: атомарное сохранение snapshot (запись во временный файл с переименованием) и единый ответ `ApiError` на необработанные исключения.
+
+Сделано в версии 1.0.2: пересборка на библиотеке 2.0.2 — исправлена потеря выдачи нечёткого поиска при нескольких ключах с общим префиксом в одной корзине дистанции, ускорены расчёт расстояния и выполнение запросов, снижены аллокации на запрос.
 
 Дальнейшие направления:
 
