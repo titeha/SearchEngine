@@ -67,6 +67,12 @@ public partial class Search<T> where T : struct
       int sourceLength = source.Length;
       int rowLength = targetLength + 1;
 
+      // Индексы кодов клавиш target вычисляются один раз на вызов,
+      // чтобы во внутреннем цикле DP остались только чтения из массивов.
+      Span<short> targetCodeIndexes = targetLength <= _maxStackAllocatedRowLength ? stackalloc short[targetLength] : new short[targetLength];
+      for (int j = 0; j < targetLength; j++)
+        targetCodeIndexes[j] = (short)GetKeyCodeIndex(target[j]);
+
       Span<int> row0 = rowLength <= _maxStackAllocatedRowLength ? stackalloc int[rowLength] : new int[rowLength];
       Span<int> row1 = rowLength <= _maxStackAllocatedRowLength ? stackalloc int[rowLength] : new int[rowLength];
       Span<int> row2 = rowLength <= _maxStackAllocatedRowLength ? stackalloc int[rowLength] : new int[rowLength];
@@ -87,23 +93,35 @@ public partial class Search<T> where T : struct
         int minDistanceInRow = current[0];
         int compensation = i == sourceLength ? 1 : 2;
 
+        // Коды символов source и готовность к транспозиции вычисляются один раз на строку.
+        char sourceChar = source[i - 1];
+        int sourceCodeIndex = GetKeyCodeIndex(sourceChar);
+        int previousSourceCodeIndex = i > 1 ? GetKeyCodeIndex(source[i - 2]) : -1;
+        bool canTranspose = i > 1 && sourceCodeIndex >= 0 && previousSourceCodeIndex >= 0;
+
         for (int j = 1; j <= targetLength; j++)
         {
+          int targetCodeIndex = targetCodeIndexes[j - 1];
+
+          int replaceCost = sourceCodeIndex >= 0 && targetCodeIndex >= 0
+            ? _costByCodeIndex[sourceCodeIndex, targetCodeIndex]
+            : sourceChar == target[j - 1] ? 0 : 2;
+
           int deleteDistance = previous[j] + compensation;
           int insertDistance = current[j - 1] + compensation;
-          int replaceDistance = previous[j - 1] + CostDistanceSymbol(source[i - 1], target[j - 1]);
+          int replaceDistance = previous[j - 1] + replaceCost;
 
           int value = Min(Min(deleteDistance, insertDistance), replaceDistance);
 
-          if (i > 1
+          if (canTranspose
               && j > 1
-              && IsTransposition(source[i - 1], source[i - 2], target[j - 1], target[j - 2]))
+              && sourceCodeIndex == targetCodeIndexes[j - 2]
+              && previousSourceCodeIndex == targetCodeIndex)
             value = Min(value, previousPrevious[j - 2] + 2);
 
           current[j] = value;
 
-          if (value < minDistanceInRow)
-            minDistanceInRow = value;
+          minDistanceInRow = Min(minDistanceInRow, value);
         }
 
         if (minDistanceInRow > maxDistance)
@@ -233,21 +251,6 @@ public partial class Search<T> where T : struct
         return 2;
 
       return _costByCodeIndex[sourceIndex, targetIndex];
-    }
-
-    private static bool IsTransposition(char currentSource, char previousSource, char currentTarget, char previousTarget)
-    {
-      int currentSourceIndex = GetKeyCodeIndex(currentSource);
-      int previousSourceIndex = GetKeyCodeIndex(previousSource);
-      int currentTargetIndex = GetKeyCodeIndex(currentTarget);
-      int previousTargetIndex = GetKeyCodeIndex(previousTarget);
-
-      return currentSourceIndex >= 0
-             && previousSourceIndex >= 0
-             && currentTargetIndex >= 0
-             && previousTargetIndex >= 0
-             && currentSourceIndex == previousTargetIndex
-             && previousSourceIndex == currentTargetIndex;
     }
 
     private static int GetKeyCodeIndex(char symbol)
