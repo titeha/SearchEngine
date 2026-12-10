@@ -351,7 +351,7 @@ public partial class Search<T> where T : struct
               continue;
 
             localBuckets[currentDistance] = localBuckets.TryGetValue(currentDistance, out IndexList<T>? accumulated)
-              ? values[i].UnionIndexes(accumulated)
+              ? UnionSortedIndexLists(values[i], accumulated)
               : values[i];
           }
 
@@ -359,7 +359,7 @@ public partial class Search<T> where T : struct
           {
             foreach (KeyValuePair<int, IndexList<T>> bucket in localBuckets)
               buckets[bucket.Key] = buckets.TryGetValue(bucket.Key, out IndexList<T>? accumulated)
-                ? bucket.Value.UnionIndexes(accumulated)
+                ? UnionSortedIndexLists(bucket.Value, accumulated)
                 : bucket.Value;
           }
         });
@@ -375,7 +375,7 @@ public partial class Search<T> where T : struct
           continue;
 
         buckets[currentDistance] = buckets.TryGetValue(currentDistance, out IndexList<T>? accumulated)
-          ? values[i].UnionIndexes(accumulated)
+          ? UnionSortedIndexLists(values[i], accumulated)
           : values[i];
       }
 #endif

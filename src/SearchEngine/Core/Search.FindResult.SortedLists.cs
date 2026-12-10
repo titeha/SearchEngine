@@ -1,4 +1,6 @@
-﻿namespace SearchEngine;
+﻿using SearchEngine.Models;
+
+namespace SearchEngine;
 
 /// <summary>
 /// Безопасные методы поиска, возвращающие результат выполнения.
@@ -122,6 +124,17 @@ public partial class Search<T> where T : struct
   /// <param name="left">Первый список.</param>
   /// <param name="right">Второй список.</param>
   /// <returns>Отсортированный список уникальных элементов.</returns>
+  /// <summary>
+  /// Объединяет два отсортированных списка индексов без дубликатов.
+  /// </summary>
+  /// <remarks>
+  /// В отличие от <see cref="IndexList{T}.UnionIndexes(IndexList{T})" /> выполняет
+  /// именно объединение: корзина дистанции должна содержать документы любого
+  /// из совпавших ключей, а не только документы, содержащие все ключи сразу.
+  /// </remarks>
+  private static IndexList<T> UnionSortedIndexLists(IndexList<T> left, IndexList<T> right)
+    => new(UnionSortedLists(left.InternalItems, right.InternalItems), sort: false);
+
   private static List<T> UnionSortedLists(
     IReadOnlyList<T> left,
     IReadOnlyList<T> right)
