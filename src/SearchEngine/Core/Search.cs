@@ -26,6 +26,17 @@ public partial class Search<T> where T : struct
   private static readonly SortedList<char, int> _codeKeyEng = new();
   private static readonly SortedList<char, int> _keyCodesRUEN;
   private static readonly SortedList<int, List<int>> _distanceCodeKey = new();
+
+  /// <summary>
+  /// Плотная карта "символ -> компактный индекс кода клавиши" для горячего пути
+  /// расчёта расстояния. Значение -1 означает неизвестный символ.
+  /// </summary>
+  private static readonly short[] _keyCodeIndexByChar;
+
+  /// <summary>
+  /// Предвычисленная стоимость замены между компактными индексами кодов клавиш (0/1/2).
+  /// </summary>
+  private static readonly byte[,] _costByCodeIndex;
   #endregion
 
   #region Поля
@@ -145,6 +156,43 @@ public partial class Search<T> where T : struct
       foreach (XElement _key in item.Elements("near_key"))
         aroundKeysCode.Add(int.Parse(_key.Value));
       _distanceCodeKey.Add(code, aroundKeysCode);
+    }
+
+    // Предвычисление клавиатурной модели для горячего пути расстояния Левенштейна:
+    // вместо бинарных поисков на каждую ячейку DP используются чтения из массивов.
+    // Карта строится по уже объединённому _keyCodesRUEN, чтобы сохранить семантику
+    // слияния раскладок для символов, встречающихся в обеих (точка, запятая и т.п.).
+    int maxChar = 0;
+    foreach (char symbol in _keyCodesRUEN.Keys)
+      if (symbol > maxChar)
+        maxChar = symbol;
+
+    int[] codes = _keyCodesRUEN.Values.Distinct().OrderBy(code => code).ToArray();
+    Dictionary<int, int> codeIndexes = new(codes.Length);
+    for (int i = 0; i < codes.Length; i++)
+      codeIndexes.Add(codes[i], i);
+
+    _keyCodeIndexByChar = new short[maxChar + 1];
+    Array.Fill(_keyCodeIndexByChar, (short)-1);
+    foreach ((char symbol, int code) in _keyCodesRUEN)
+      _keyCodeIndexByChar[symbol] = (short)codeIndexes[code];
+
+    _costByCodeIndex = new byte[codes.Length, codes.Length];
+    for (int i = 0; i < codes.Length; i++)
+    {
+      for (int j = 0; j < codes.Length; j++)
+      {
+        int sourceCode = codes[i];
+        int targetCode = codes[j];
+
+        byte cost = 2;
+        if (sourceCode != 0 && sourceCode == targetCode)
+          cost = 0;
+        else if (_distanceCodeKey.TryGetValue(sourceCode, out List<int>? nearKeys) && nearKeys.Contains(targetCode))
+          cost = 1;
+
+        _costByCodeIndex[i, j] = cost;
+      }
     }
   }
 

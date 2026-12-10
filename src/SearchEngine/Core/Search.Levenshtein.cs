@@ -226,27 +226,35 @@ public partial class Search<T> where T : struct
       if (source == target)
         return 0;
 
-      if (!TryGetKeyCode(source, out int sourceComparerCode)
-          || !TryGetKeyCode(target, out int targetComparerCode))
+      int sourceIndex = GetKeyCodeIndex(source);
+      int targetIndex = GetKeyCodeIndex(target);
+
+      if (sourceIndex < 0 || targetIndex < 0)
         return 2;
 
-      if (sourceComparerCode != 0 && sourceComparerCode == targetComparerCode)
-        return 0;
-
-      return _distanceCodeKey.TryGetValue(sourceComparerCode, out var nearKeys) && nearKeys.Contains(targetComparerCode) ? 1 : 2;
+      return _costByCodeIndex[sourceIndex, targetIndex];
     }
 
     private static bool IsTransposition(char currentSource, char previousSource, char currentTarget, char previousTarget)
     {
-      return TryGetKeyCode(currentSource, out int currentSourceCode)
-             && TryGetKeyCode(previousSource, out int previousSourceCode)
-             && TryGetKeyCode(currentTarget, out int currentTargetCode)
-             && TryGetKeyCode(previousTarget, out int previousTargetCode)
-             && currentSourceCode == previousTargetCode
-             && previousSourceCode == currentTargetCode;
+      int currentSourceIndex = GetKeyCodeIndex(currentSource);
+      int previousSourceIndex = GetKeyCodeIndex(previousSource);
+      int currentTargetIndex = GetKeyCodeIndex(currentTarget);
+      int previousTargetIndex = GetKeyCodeIndex(previousTarget);
+
+      return currentSourceIndex >= 0
+             && previousSourceIndex >= 0
+             && currentTargetIndex >= 0
+             && previousTargetIndex >= 0
+             && currentSourceIndex == previousTargetIndex
+             && previousSourceIndex == currentTargetIndex;
     }
 
-    private static bool TryGetKeyCode(char symbol, out int code) => _keyCodesRUEN.TryGetValue(symbol, out code);
+    private static int GetKeyCodeIndex(char symbol)
+    {
+      short[] map = _keyCodeIndexByChar;
+      return (uint)symbol < (uint)map.Length ? map[symbol] : -1;
+    }
 
     private static int LimitByThreshold(int distance, int maxDistance) => distance <= maxDistance ? distance : AboveThreshold(maxDistance);
 
