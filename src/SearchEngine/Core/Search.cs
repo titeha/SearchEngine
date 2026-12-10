@@ -237,16 +237,44 @@ public partial class Search<T> where T : struct
     bool origin = SearchLocation.BeginWord == searchLocation;
     int sLength = searchValue.Length;
 
-    var result = _searchIndex!
-      .AsParallel()
-      .WithDegreeOfParallelism(Environment.ProcessorCount)
-      .Where(l => l.Key.Length >= sLength)
-      .Select(i => (Position: i.Key.IndexOf(searchValue, StringComparison.OrdinalIgnoreCase), Indexes: i.Value))
-      .Where(c => c.Position == 0 && origin || !origin && c.Position >= 0)
-      .AsSequential()
-      .Select(r => r.Indexes);
+    // Ручной скан вместо PLINQ: накладные расходы PLINQ не окупаются
+    // на дешёвой поэлементной работе (замеры S9, тот же паттерн, что S8).
+    IList<string> keys = _searchIndex!.Keys;
+    IList<IndexList<T>> values = _searchIndex!.Values;
+#if !DEBUG
+    ConcurrentBag<IndexList<T>> matched = new();
 
-    searchResult.Items[0] = searchResult[0].UnionIndexes(result);
+    Parallel.ForEach(
+      Partitioner.Create(0, keys.Count),
+      new ParallelOptions { MaxDegreeOfParallelism = Environment.ProcessorCount },
+      range =>
+      {
+        for (int i = range.Item1; i < range.Item2; i++)
+        {
+          string key = keys[i];
+          if (key.Length < sLength)
+            continue;
+
+          int position = key.IndexOf(searchValue, StringComparison.OrdinalIgnoreCase);
+          if (position == 0 && origin || !origin && position >= 0)
+            matched.Add(values[i]);
+        }
+      });
+#else
+    List<IndexList<T>> matched = new();
+    for (int i = 0; i < keys.Count; i++)
+    {
+      string key = keys[i];
+      if (key.Length < sLength)
+        continue;
+
+      int position = key.IndexOf(searchValue, StringComparison.OrdinalIgnoreCase);
+      if (position == 0 && origin || !origin && position >= 0)
+        matched.Add(values[i]);
+    }
+#endif
+
+    searchResult.Items[0] = searchResult[0].UnionIndexes(matched);
 
     return searchResult;
   }
