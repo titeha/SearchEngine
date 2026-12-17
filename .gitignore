@@ -371,3 +371,13 @@ data/debug-search-index-snapshot.json
 
 # Serena local settings and cache
 .serena/
+
+# .agent: в git идут рабочие материалы — планы и бенчмарки; логи/времянка остаются локально.
+/.agent/*
+!/.agent/plans/
+!/.agent/benchmarks/
+# и внутри разрешённых папок не тащим очевидный мусор
+.agent/**/*.log
+.agent/**/*.tmp
+.agent/**/*.bak
+.agent/**/*~
